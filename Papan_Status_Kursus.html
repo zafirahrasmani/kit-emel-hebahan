@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papan Status Kursus — Pemantauan Hari Sesi</title>
+<style>
+  :root{
+    --bg:#f4f6fa; --card:#fff; --ink:#1f2937; --muted2:#5f6b7a;
+    --line:#e3e8ef; --navy:#113057; --accent:#1a73e8;
+    --fs:15px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  header h1{margin:0;font-size:17px;font-weight:600}
+  .chip{font-size:12px;background:rgba(255,255,255,.14);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-size:14px}
+  .clock b{font-size:20px;font-weight:600}
+  .fase{font-size:12px;padding:3px 10px;border-radius:999px;background:#fbbc04;color:#3c2f00;font-weight:600}
+  main{padding:14px;display:grid;gap:14px;max-width:1360px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:13px}
+  h2{margin:0 0 9px;font-size:11.5px;letter-spacing:.7px;text-transform:uppercase;color:var(--muted2);font-weight:600}
+  .grid{display:grid;gap:14px}
+  @media(min-width:1050px){.grid.top{grid-template-columns:1fr 320px}}
+  /* funnel */
+  .fun{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+  .fcard{border:1px solid var(--line);border-radius:9px;padding:10px 12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+  .fcard:hover{border-color:#b9c8dd}
+  .fcard[aria-pressed="true"]{border-color:var(--navy);box-shadow:0 0 0 2px #d7e3f4 inset}
+  .fcard .n{font-size:25px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+  .fcard .l{font-size:12px;color:var(--muted2)}
+  .fcard .p{font-size:11.5px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .bar{height:7px;background:#eceff3;border-radius:99px;overflow:hidden;margin-top:7px}
+  .bar>i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+  /* meta form */
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+  label{display:block;font-size:11.5px;color:var(--muted2);margin:0 0 3px}
+  input,textarea,select{font:inherit;font-size:13.5px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;width:100%;background:#fff;color:var(--ink)}
+  textarea{min-height:110px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:2px solid #cfe0fb;border-color:var(--accent)}
+  .btns{display:flex;flex-wrap:wrap;gap:7px}
+  button{font:inherit;font-size:13px;padding:6px 11px;border-radius:7px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#f0f4fa}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#155ec0}
+  button.ghost{border-style:dashed;color:var(--muted2)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .tools .sp{flex:1}
+  .search{min-width:230px}
+  /* table */
+  .tblwrap{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:9px}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+  th{background:#f7f9fc;position:sticky;top:0;z-index:2;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted2)}
+  tbody tr:hover{background:#f9fbfe}
+  td.num{font-variant-numeric:tabular-nums;color:var(--muted2);width:34px}
+  .ic{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .jab{color:var(--muted2);font-size:12.5px}
+  .st{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .st.y{background:#e6f4ea;color:#0b8a4d}
+  .st.n{background:#f1f3f6;color:#5f6b7a}
+  .st.w{background:#fef7e0;color:#b06000}
+  .st.s{background:#fce8e6;color:#c5221f}
+  .mini{font-size:11.5px;padding:3px 8px}
+  .k{font-variant-numeric:tabular-nums;font-size:12px}
+  /* log */
+  .log{max-height:190px;overflow:auto;font-size:12.5px}
+  .log div{padding:3px 0;border-bottom:1px dashed #eef1f5;color:var(--muted2)}
+  .log b{color:var(--ink);font-weight:500}
+  .log time{font-variant-numeric:tabular-nums;color:#8b96a5;margin-right:6px}
+  .hidden{display:none!important}
+  .note{font-size:12px;color:var(--muted2);margin:8px 0 0}
+  .kpi{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted2)}
+  .kpi b{color:var(--ink);font-variant-numeric:tabular-nums;font-size:14px}
+  #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:var(--navy);color:#fff;padding:9px 15px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.18s;z-index:50}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  dialog{border:1px solid var(--line);border-radius:12px;padding:16px;max-width:760px;width:92%}
+  dialog::backdrop{background:rgba(17,48,87,.35)}
+  @media print{
+    header,.tools,.no-print,.btns,#toast,footer{display:none!important}
+    body{background:#fff}
+    main{padding:0;display:block}
+    .card{border:none;padding:0}
+    .tblwrap{max-height:none;overflow:visible;border:none}
+    #printHead{display:block!important}
+    th{background:#eee}
+    td.act{display:none}
+  }
+  #printHead{display:none;margin-bottom:10px}
+  #printHead h1{font-size:16px;margin:0 0 2px}
+  #printHead p{margin:0 0 10px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1 id="hTajuk">Papan Status Kursus</h1>
+  <span class="chip" id="hKod">—</span>
+  <span class="chip" id="hBila">—</span>
+  <span class="chip" id="hTempat">—</span>
+  <span class="fase" id="hFase">Belum mula</span>
+  <span class="clock"><b id="jam">--:--</b> <span id="hSave" style="font-size:11px;opacity:.75"></span></span>
+</header>
+
+<main>
+  <!-- FUNNEL + KPI -->
+  <section class="card no-print">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0">Corong peserta — klik kad untuk menapis</h2>
+      <span class="kpi" style="margin-left:auto" id="kpi"></span>
+    </div>
+    <div class="fun" id="fun"></div>
+  </section>
+
+  <div class="grid top">
+    <div class="grid">
+      <!-- ALAT -->
+      <section class="card no-print">
+        <h2>Kawalan hari sesi</h2>
+        <div class="tools">
+          <input class="search" id="cari" type="search" placeholder="Cari nama, no. IC, jabatan atau emel  (tekan /)">
+          <button id="btnImport" class="ghost">Import dari Google Sheets</button>
+          <button id="btnTambah" class="ghost">+ Peserta walk-in</button>
+          <span class="sp"></span>
+          <button id="btnMB">Rekod emel maklum balas dihantar</button>
+          <button id="btnSijil" class="primary">Jana sijil untuk yang layak</button>
+          <button id="btnCsv">Eksport CSV</button>
+          <button id="btnCetak">Cetak senarai hadir</button>
+        </div>
+        <p class="note" id="hintSijil"></p>
+      </section>
+
+      <!-- JADUAL -->
+      <section class="card">
+        <div id="printHead">
+          <h1 id="pTajuk"></h1>
+          <p id="pMeta"></p>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          <h2 style="margin:0">Peserta <span id="kira"></span></h2>
+          <button id="btnSemua" class="mini no-print" style="margin-left:auto">Set penapis: Semua</button>
+        </div>
+        <div class="tblwrap">
+          <table>
+            <thead><tr>
+              <th class="num">#</th><th>Nama</th><th>No. IC</th><th>Jabatan</th>
+              <th>Hebahan</th><th>Daftar</th><th>Hadir</th><th>Maklum balas</th><th>Sijil</th>
+              <th class="act no-print">Tindakan</th>
+            </tr></thead>
+            <tbody id="tb"></tbody>
+          </table>
+        </div>
+        <p class="note" id="kosong"></p>
+      </section>
+    </div>
+
+    <div class="grid">
+      <!-- METAPANEL -->
+      <section class="card no-print">
+        <h2>Butiran program</h2>
+        <div class="meta">
+          <div><label for="mKod">Kod kursus</label><input id="mKod"></div>
+          <div><label for="mTajuk">Tajuk</label><input id="mTajuk"></div>
+          <div><label for="mTarikh">Tarikh</label><input id="mTarikh" type="date"></div>
+          <div><label for="mMula">Masa mula</label><input id="mMula" type="time"></div>
+          <div><label for="mTamat">Anggaran tamat</label><input id="mTamat" type="time"></div>
+          <div><label for="mKuota">Kuota</label><input id="mKuota" type="number" min="1"></div>
+          <div style="grid-column:1/-1"><label for="mTempat">Tempat</label><input id="mTempat"></div>
+        </div>
+        <p class="note">Disimpan hanya dalam pelayar komputer ini (localStorage). Untuk berkongsi antara peranti, gunakan papan yang sama melalui Google Sheets + Apps Script.</p>
+      </section>
+
+      <!-- LOG -->
+      <section class="card no-print">
+        <h2>Jejak aktiviti (audit)</h2>
+        <div class="log" id="log"></div>
+        <div class="btns" style="margin-top:9px">
+          <button id="btnContoh" class="mini">Muat data contoh</button>
+          <button id="btnReset" class="mini">Set semula semua</button>
+        </div>
+      </section>
+
+      <section class="card no-print">
+        <h2>Status automatik</h2>
+        <div class="log" id="auto" style="max-height:none"></div>
+        <p class="note">Papan ini memantau dan merekod sahaja — e-mel dan PDF sebenar dihantar/dijana oleh skrip (Skrip A/B dalam dokumen senario kes). Tanda tangan anda di sini memastikan tiada langkah tertinggal pada hari sesi.</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer style="padding:0 20px 20px;max-width:1360px;margin:0 auto">
+  <p class="note no-print">Fail kendiri &amp; luar talian: tiada pautan luar, tiada muatk turun tambahan, data tidak dihantar ke mana-mana pelayan.</p>
+</footer>
+
+<div id="toast"></div>
+
+<!-- Dialog import -->
+<dialog id="dlgImport">
+  <h2 style="font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)">Import dari Google Sheets</h2>
+  <ol style="font-size:12.5px;color:var(--muted2);padding-left:18px;margin:0 0 8px">
+    <li>Buka tab <b>Pendaftaran</b> → tandai baris kepala + semua rekod → Cmd/Ctrl+C.</li>
+    <li>Tampal di bawah (baris pertama mesti mengandungi <code>Nama</code>, <code>No. IC</code>, <code>Jabatan</code>, <code>Emel</code>).</li>
+    <li>Recod sedia ada dikekalkan; padanan dibuat mengikut no. IC.</li>
+  </ol>
+  <textarea id="importText" placeholder="Nama&#9;No. IC&#9;Jabatan&#9;Emel&#9;Timestamp"></textarea>
+  <div class="btns" style="margin-top:10px">
+    <button class="primary" id="btnImportJalankan">Import</button>
+    <button id="btnImportTutup">Batal</button>
+  </div>
+</dialog>
+
+<!-- Dialog tambah -->
+<dialog id="dlgTambah">
+  <h2 style="font-size:14px;text-transform:none;letter-spacing:0;color:var(--ink)">Tambah peserta walk-in</h2>
+  <div class="meta" style="grid-template-columns:1fr 1fr">
+    <div><label for="tNama">Nama penuh</label><input id="tNama"></div>
+    <div><label for="tIc">No. IC (12 digit)</label><input id="tIc" inputmode="numeric"></div>
+    <div><label for="tJab">Jabatan</label><input id="tJab"></div>
+    <div><label for="tEmel">Emel</label><input id="tEmel" type="email"></div>
+  </div>
+  <p class="note" id="tMsg"></p>
+  <div class="btns" style="margin-top:10px">
+    <button class="primary" id="btnTambahJalankan">Simpan &amp; tanda hadir</button>
+    <button id="btnTambahTutup">Batal</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+
+/* ================== Keadaan ================== */
+var LS = 'papanKursus.v1';
+var DEFAULT_META = {
+  kod:'K01', tajuk:'Kursus Penyediaan Laporan Kewangan 2027',
+  tarikh:'2026-12-20', mula:'08:30', tamat:'17:00', tempat:'Bilik Latihan 3, Tingkat 5', kuota:'60'
+};
+var state = muat() || { meta: Object.assign({}, DEFAULT_META), peserta: [], log: [] };
+var penapis = 'semua', carian = '';
+
+function muat(){ try { var v = JSON.parse(localStorage.getItem(LS)); return (v && v.meta && v.peserta) ? v : null; } catch(e){ return null; } }
+function simpan(){
+  try { state.lastSave = Date.now(); localStorage.setItem(LS, JSON.stringify(state)); } catch(e){}
+  var s = document.getElementById('hSave');
+  s.textContent = 'disimpan ' + jamStr(new Date());
+}
+
+/* ================== Pembantu ================== */
+function esc(s){ return String(s == null ? '' : s); }
+function normalIC(v){ return String(v || '').replace(/\D/g, ''); }
+function formatIC(ic){ var d = normalIC(ic); return d.length === 12 ? d.slice(0,6)+'-'+d.slice(6,8)+'-'+d.slice(8) : (d || '—'); }
+function jamStr(d){ return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function capMasa(ts){ return ts ? jamStr(new Date(ts)) : ''; }
+function toast(m){
+  var t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2300);
+}
+function catat(peristiwa, butiran){
+  state.log.unshift({ t: Date.now(), p: peristiwa, b: butiran || '' });
+  if (state.log.length > 200) state.log.length = 200;
+}
+function pesertaIC(ic){ var n = normalIC(ic); return state.peserta.filter(function(p){ return normalIC(p.ic) === n; })[0]; }
+function bilang(fn){ return state.peserta.filter(fn).length; }
+
+/* ================== Data contoh ================== */
+function contoh(){
+  var nama = ['Nurul Aisyah binti Kamal','Ahmad bin Ismail','Siti Zulaikha binti Yusof','Wei Jian Lim',
+    'Priya a/p Raman','Muhammad Danial bin Harun','Nurul Izzah binti Aziz','Rajesh Kumar s/o Nair',
+    'Chan Mei Ling','Hafiz bin Sulaiman','Farah Nabila binti Omar','Zulkefli bin Rahman',
+    'Ling Ching Yee','Intan Permaisuri binti Shah','Khairul Anwar bin Daud','Devi a/p Krishnan',
+    'Syed Adam bin Syed Ali','Malini a/p Suresh','Teh Boon Keat','Roslina binti Yusof',
+    'Amir Hamzah bin Aziz','Chong Li Na','Nadia btii Ismail','Ganesh a/l Kumar'];
+  var jab = ['Kewangan','Sumber Manusia','Teknologi Maklumat','Pentadbiran','Perundangan','Perolehan','Penguatkuasaan'];
+  var p = [];
+  var kini = Date.now();
+  nama.forEach(function(n, i){
+    // IC contoh 12 digit: tahun(2)+bulan(2)+hari(2)+negeri(2)+urutan(4)
+    var ic = '85' + ('0' + ((i % 12) + 1)).slice(-2) + ('0' + ((i % 27) + 1)).slice(-2) +
+             ('0' + ((i % 15) + 1)).slice(-2) + ('000' + (i + 1)).slice(-4);
+    var sudahDaftar = i < 21;
+    var sudahHadir  = i < 15;
+    var sudahMB     = i < 10;
+    var sudahSijil  = i < 8;
+    p.push({
+      nama:n, ic:ic, jabatan:jab[i%jab.length],
+      emel: n.toLowerCase().replace(/[^a-z ]/g,'').split(' ').slice(0,2).join('.')+'@agensi.gov.my',
+      hebahan: i < 23 ? 'HANTAR' : '',
+      daftar: sudahDaftar ? kini - (i+1)*3600000 : 0,
+      hadir:  sudahHadir  ? kini - (90 - i)*60000 : 0,
+      mb:     sudahMB     ? kini - (45 - i)*60000 : 0,
+      sijil:  sudahSijil  ? kini - (40 - i*3)*60000 : 0,
+      siri:   sudahSijil  ? 'SJT/2026/K01/' + ('000'+(i+1)).slice(-4) : '',
+      tahan:  false
+    });
+  });
+  return p;
+}
+
+/* ================== Corong ================== */
+var LANGKAH = [
+  {k:'sasaran', l:'Dihebah',        fn:function(p){ return p.hebahan !== ''; }},
+  {k:'daftar',  l:'Berdaftar',      fn:function(p){ return p.daftar > 0; }},
+  {k:'hadir',   l:'Hadir',          fn:function(p){ return p.hadir > 0; }},
+  {k:'mb',      l:'Maklum balas',   fn:function(p){ return p.mb > 0; }},
+  {k:'sijil',   l:'Sijil dihantar', fn:function(p){ return p.sijil > 0; }}
+];
+var TAPIS = {
+  semua:   function(){ return true; },
+  sasaran: function(p){ return p.hebahan !== ''; },
+  daftar:  function(p){ return p.daftar > 0; },
+  hadir:   function(p){ return p.hadir > 0; },
+  mb:      function(p){ return p.mb > 0; },
+  sijil:   function(p){ return p.sijil > 0; },
+  belumDaftar: function(p){ return p.daftar === 0 && p.hebahan !== ''; },
+  belumHadir:  function(p){ return p.daftar > 0 && p.hadir === 0; },
+  belumMB:     function(p){ return p.hadir > 0 && p.mb === 0; },
+  belumSijil:  function(p){ return p.hadir > 0 && p.mb > 0 && p.sijil === 0; },
+  tahan:  function(p){ return !!p.tahan; }
+};
+function renderFunnel(){
+  var el = document.getElementById('fun');
+  el.textContent = '';
+  var asas = Math.max(state.peserta.length, 1);
+  LANGKAH.forEach(function(s){
+    var n = bilang(s.fn);
+    var b = document.createElement('button');
+    b.className = 'fcard'; b.type = 'button';
+    b.setAttribute('aria-pressed', String(penapis === s.k));
+    var pc = Math.round(n / asas * 100);
+    var html = '<div class="l">' + s.l + '</div><div class="n">' + n +
+      '</div><div class="p">' + pc + '% daripada rekod</div><div class="bar"><i style="width:' + pc + '%"></i></div>';
+    b.innerHTML = html;
+    b.addEventListener('click', function(){ penapis = (penapis === s.k) ? 'semua' : s.k; render(); });
+    el.appendChild(b);
+  });
+
+  var kuota = Number(state.meta.kuota) || 0;
+  var daftar = bilang(TAPIS.daftar), hadir = bilang(TAPIS.hadir), mb = bilang(TAPIS.mb), sijil = bilang(TAPIS.sijil);
+  var purataMB = hadir ? Math.round(mb / hadir * 100) : 0;
+  var sla = '';
+  var berSijil = state.peserta.filter(function(p){ return p.sijil > 0 && p.mb > 0; });
+  if (berSijil.length){
+    var saat = berSijil.reduce(function(a,p){ return a + (p.sijil - p.mb); }, 0) / berSijil.length / 1000;
+    sla = saat < 90 ? Math.round(saat) + ' saat' : Math.round(saat/60) + ' minit';
+  }
+  var kpi = document.getElementById('kpi');
+  kpi.innerHTML =
+    (kuota ? '<span>Kuota <b>' + daftar + '/' + kuota + '</b>' + (daftar > kuota ? ' <span class="st w">waitlist ' + (daftar-kuota) + '</span>' : '') + '</span>' : '') +
+    '<span>Kadar hadiran <b>' + (daftar ? Math.round(hadir/daftar*100) : 0) + '%</b></span>' +
+    '<span>Kadar maklum balas <b>' + purataMB + '%</b></span>' +
+    '<span>SLA sijil <b>' + (sla || '—') + '</b></span>' +
+    '<span>Belum sijil <b>' + bilang(TAPIS.belumSijil) + '</b></span>';
+}
+
+/* ================== Jadual ================== */
+function senaraiTapis(){
+  var fn = TAPIS[penapis] || TAPIS.semua;
+  var q = carian.trim().toLowerCase();
+  return state.peserta.filter(function(p){
+    if (!fn(p)) return false;
+    if (!q) return true;
+    return (p.nama + ' ' + p.ic + ' ' + formatIC(p.ic) + ' ' + p.jabatan + ' ' + p.emel).toLowerCase().indexOf(q) >= 0;
+  });
+}
+function selStatus(sel, kelas, teks){
+  var td = document.createElement('td');
+  var sp = document.createElement('span');
+  sp.className = 'st ' + kelas; sp.textContent = teks;
+  td.appendChild(sp);
+  if (sel) td.setAttribute('title', sel);
+  return td;
+}
+function renderJadual(){
+  var tb = document.getElementById('tb');
+  tb.textContent = '';
+  var sen = senaraiTapis();
+  sen.forEach(function(p, i){
+    var tr = document.createElement('tr');
+
+    var tdN = document.createElement('td'); tdN.className = 'num'; tdN.textContent = i + 1; tr.appendChild(tdN);
+    var tdNama = document.createElement('td'); tdNama.textContent = p.nama || '(tanpa nama)'; tr.appendChild(tdNama);
+    var tdIc = document.createElement('td'); tdIc.className = 'ic'; tdIc.textContent = formatIC(p.ic); tr.appendChild(tdIc);
+    var tdJab = document.createElement('td'); tdJab.className = 'jab'; tdJab.textContent = p.jabatan || '—'; tr.appendChild(tdJab);
+
+    tr.appendChild(selStatus(null, p.hebahan ? 'y' : 'n', p.hebahan ? 'Dihantar' : '—'));
+    tr.appendChild(selStatus(p.daftar ? 'Daftar ' + capMasa(p.daftar) : '', p.daftar ? 'y' : 'n', p.daftar ? capMasa(p.daftar) : 'Belum'));
+    tr.appendChild(selStatus(p.hadir ? 'Hadir ' + capMasa(p.hadir) : '', p.hadir ? 'y' : (p.daftar ? 'w' : 'n'), p.hadir ? capMasa(p.hadir) : 'Belum'));
+    tr.appendChild(selStatus(p.mb ? 'Diterima ' + capMasa(p.mb) : '', p.mb ? 'y' : (p.hadir ? 'w' : 'n'), p.mb ? capMasa(p.mb) : 'Belum'));
+    tr.appendChild(p.sijil
+      ? selStatus(p.siri ? 'No. siri ' + p.siri : '', 'y', 'Dihantar ' + capMasa(p.sijil))
+      : selStatus(null, p.tahan ? 's' : 'n', p.tahan ? 'DITAHAN' : 'Belum'));
+
+    var tdAct = document.createElement('td'); tdAct.className = 'act no-print';
+    var b1 = document.createElement('button'); b1.className = 'mini';
+    b1.textContent = p.hadir ? 'Nyahhadir' : 'Tanda hadir';
+    b1.addEventListener('click', function(){ tandaHadir(p); });
+    var b2 = document.createElement('button'); b2.className = 'mini'; b2.style.marginLeft = '5px';
+    b2.textContent = p.sijil ? 'Sijil ✓' : 'Sijil?';
+    b2.title = p.sijil ? 'Sijil sudah dihantar ' + capMasa(p.sijil)
+      : (p.hadir ? (p.mb ? 'Layak — tekan untuk rekod penghantaran sijil' : 'Menunggu maklum balas') : 'Belum hadir');
+    b2.addEventListener('click', function(){ satuSijil(p); });
+    var b3 = document.createElement('button'); b3.className = 'mini'; b3.style.marginLeft = '5px';
+    b3.textContent = p.tahan ? 'Lepas tahan' : 'Tahan';
+    b3.title = 'Guna jika ada isu (nama/IC tidak padan, kehadiran bawah ambang)';
+    b3.addEventListener('click', function(){
+      p.tahan = !p.tahan;
+      catat(p.tahan ? 'TAHAN' : 'LEPAS_TAHAN', p.nama);
+      simpan(); render();
+    });
+    tdAct.appendChild(b1); tdAct.appendChild(b2); tdAct.appendChild(b3);
+    tr.appendChild(tdAct);
+    tb.appendChild(tr);
+  });
+
+  document.getElementById('kira').textContent = '(' + sen.length + ' daripada ' + state.peserta.length + ' rekod)';
+  var k = document.getElementById('kosong');
+  k.textContent = state.peserta.length === 0
+    ? 'Tiada rekod lagi. Gunakan "Import dari Google Sheets" (tampal salinan tab Pendaftaran) atau "Muat data contoh" untuk melihat cara papan ini berfungsi.'
+    : (sen.length === 0 ? 'Tiada padanan untuk penapis/carian ini.' : '');
+
+  var layak = bilang(TAPIS.belumSijil);
+  document.getElementById('hintSijil').innerHTML = state.peserta.length === 0 ? ''
+    : (layak ? '<b>' + layak + ' peserta layak sijil</b> (hadir + maklum balas dihantar) dan belum menerima sijil.'
+             : 'Tiada peserta menunggu sijil buat masa ini.');
+}
+
+/* ================== Tindakan ================== */
+function tandaHadir(p){
+  if (p.hadir){ p.hadir = 0; catat('NYAHHADIR', p.nama); }
+  else { p.hadir = Date.now(); catat('HADIR', p.nama); }
+  simpan(); render();
+}
+function satuSijil(p){
+  if (p.sijil){ toast('Sijil ' + (p.siri || '') + ' sudah direkod dihantar ' + capMasa(p.sijil)); return; }
+  if (!p.hadir){ toast('Belum ditanda hadir — sijil tidak boleh diterbitkan.'); return; }
+  if (!p.mb){ toast('Menunggu maklum balas peserta (atau tanggal syarat dalam dasar anda).'); return; }
+  if (p.tahan){ toast('Rekod ini ditahan. Lepas tahan dahulu, kemudian baharui sijil.'); return; }
+  terbit([p]);
+  toast('Sijil direkod untuk ' + p.nama + ' (' + p.siri + ')');
+}
+function terbit(sen){
+  var tahun = (state.meta.tarikh ? new Date(state.meta.tarikh).getFullYear() : new Date().getFullYear());
+  sen.forEach(function(p){
+    var max = 0;
+    state.peserta.forEach(function(q){
+      var m = Number(String(q.siri || '').split('/').pop());
+      if (m > max) max = m;
+    });
+    p.siri = 'SJT/' + tahun + '/' + (state.meta.kod || 'K01') + '/' + ('000' + (max + 1)).slice(-4);
+    p.sijil = Date.now();
+  });
+  catat('SIJIL_' + (sen.length > 1 ? 'BORONG_' : '') + 'REKOD', sen.length + ' sijil: ' + sen.map(function(p){ return p.nama; }).slice(0, 6).join(', ') + (sen.length > 6 ? ' …' : ''));
+  simpan(); render();
+}
+function rekodMB(){
+  var calon = state.peserta.filter(function(p){ return p.hadir > 0 && p.mb === 0; });
+  state.meta.mbDihantar = Date.now();
+  catat('MB_DIHANTAR', 'Rekod manual: emel maklum balas dihantar kepada ' + calon.length + ' peserta hadir' + (state.mbManual ? '' : ' (oleh Skrip B / Gmail)'));
+  state.mbManual = true;
+  simpan(); render();
+  toast(calon.length ? 'Direkod: emel maklum balas dihantar kepada ' + calon.length + ' peserta.' : 'Semua peserta hadir sudah menghantar maklum balas.');
+}
+function janaSijilLayak(){
+  var layak = state.peserta.filter(function(p){ return p.hadir > 0 && p.mb > 0 && p.sijil === 0 && !p.tahan; });
+  if (!layak.length){ toast('Tiada peserta baharu yang layak (perlu hadir + maklum balas + tidak ditahan).'); return; }
+  terbit(layak);
+  toast(layak.length + ' sijil direkod. PDF sebenar dijana & dihantar oleh Skrip B secara automatik.');
+}
+
+/* ================== Import ================== */
+function pecahBaris(baris){
+  var sep = baris.indexOf('\t') >= 0 ? '\t' : ',';
+  var out = [], cur = '', kutip = false;
+  for (var i = 0; i < baris.length; i++){
+    var c = baris[i];
+    if (c === '"'){ if (kutip && baris[i+1] === '"'){ cur += '"'; i++; } else kutip = !kutip; }
+    else if (c === sep && !kutip){ out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out.map(function(x){ return x.trim(); });
+}
+function importTekes(teks){
+  var baris = teks.split(/\r?\n/).filter(function(b){ return b.trim() !== ''; });
+  if (baris.length < 2){ toast('Perlukan sekurang-kurangnya baris kepala + 1 rekod.'); return; }
+  var head = pecahBaris(baris[0]).map(function(h){ return h.toLowerCase(); });
+  function idx(){
+    for (var i = 0; i < arguments.length; i++){
+      for (var j = 0; j < head.length; j++){ if (head[j].indexOf(arguments[i]) >= 0) return j; }
+    }
+    return -1;
+  }
+  var iN = idx('nama'), iI = idx('ic', 'pengenal'), iJ = idx('jabatan', 'unit', 'bahagian'),
+      iE = idx('emel', 'email', 'e-mail'), iT = idx('timestamp', 'tarikh daftar', 'masa daftar');
+  if (iN < 0 && iI < 0){ toast('Lajur Nama / No. IC tidak ditemui pada baris kepala.'); return; }
+  var tambah = 0, kemas = 0;
+  for (var r = 1; r < baris.length; r++){
+    var c = pecahBaris(baris[r]);
+    var ic = normalIC(iI >= 0 ? c[iI] : '');
+    var existing = ic ? pesertaIC(ic) : null;
+    var tsRaw = iT >= 0 ? c[iT] : '';
+    var ts = tsRaw ? Date.parse(tsRaw) : 0;
+    if (existing){
+      if (iN >= 0 && c[iN]) existing.nama = c[iN];
+      if (iJ >= 0 && c[iJ]) existing.jabatan = c[iJ];
+      if (iE >= 0 && c[iE]) existing.emel = c[iE];
+      if (!existing.daftar && ts) existing.daftar = ts;
+      kemas++;
+    } else {
+      state.peserta.push({
+        nama: iN >= 0 ? c[iN] : '', ic: ic, jabatan: iJ >= 0 ? c[iJ] : '',
+        emel: iE >= 0 ? c[iE] : '', hebahan: '', daftar: ts || 0,
+        hadir: 0, mb: 0, sijil: 0, siri: '', tahan: false
+      });
+      tambah++;
+    }
+  }
+  catat('IMPORT', tambah + ' baharu, ' + kemas + ' dikemas kini');
+  simpan(); render();
+  toast('Import selesai: ' + tambah + ' baharu, ' + kemas + ' dikemas kini.');
+}
+
+/* ================== Eksport & cetak ================== */
+function eksportCsv(){
+  var head = ['No','Nama','No. IC','Jabatan','Emel','Status Hebahan','Daftar','Hadir','Maklum Balas','Sijil','No. Siri','Tahan'];
+  var rows = state.peserta.map(function(p, i){
+    return [i+1, p.nama, formatIC(p.ic), p.jabatan, p.emel, p.hebahan,
+      p.daftar ? new Date(p.daftar).toLocaleString('ms-MY') : '',
+      p.hadir ? new Date(p.hadir).toLocaleString('ms-MY') : '',
+      p.mb ? new Date(p.mb).toLocaleString('ms-MY') : '',
+      p.sijil ? new Date(p.sijil).toLocaleString('ms-MY') : '',
+      p.siri, p.tahan ? 'TAHAN' : ''];
+  });
+  var csv = [head].concat(rows).map(function(r){
+    return r.map(function(v){ return '"' + String(v == null ? '' : v).replace(/"/g,'""') + '"'; }).join(',');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent('\ufeff' + csv);
+  a.download = 'Status_' + (state.meta.kod || 'kursus') + '_' + new Date().toISOString().slice(0,10) + '.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  catat('EKSPORT_CSV', rows.length + ' rekod'); simpan();
+  toast('CSV dimuat turun (' + rows.length + ' rekod).');
+}
+function cetak(){
+  var m = state.meta;
+  document.getElementById('pTajuk').textContent = 'Senarai Hadir — ' + (m.tajuk || '(tajuk kursus)');
+  document.getElementById('pMeta').textContent = (m.tarikh || '') + ' · ' + (m.mula || '') + '–' + (m.tamat || '') +
+    ' · ' + (m.tempat || '') + ' · Dicetak ' + new Date().toLocaleString('ms-MY');
+  window.print();
+}
+
+/* ================== Jam & fasa ================== */
+function renderJam(){
+  var d = new Date();
+  document.getElementById('jam').textContent = jamStr(d) + ':' + ('0'+d.getSeconds()).slice(-2);
+  var m = state.meta, f = 'Belum mula', warna = '#fbbc04', ink = '#3c2f00';
+  if (m.tarikh){
+    var mula = new Date(m.tarikh + 'T' + (m.mula || '09:00'));
+    var tamat = new Date(m.tarikh + 'T' + (m.tamat || '17:00'));
+    var MB_TANGGUH = 15 * 60000;
+    if (d < mula) {
+      var lagi = Math.round((mula - d) / 60000);
+      f = 'Belum mula · ' + (lagi >= 1440 ? Math.round(lagi / 1440) + ' hari lagi'
+                        : lagi >= 60 ? Math.round(lagi / 60) + ' jam lagi' : lagi + ' min lagi');
+    }
+    else if (d <= tamat) { f = 'Sesi berjalan'; warna = '#e6f4ea'; ink = '#0b8a4d'; }
+    else {
+      var lewat = Math.round((d - tamat) / 60000);
+      f = 'Tamat ' + lewat + ' min lalu';
+      if (lewat >= 15 && !state.mbManual) { f = 'Tamat ' + lewat + ' min — hantar maklum balas!'; warna = '#fce8e6'; ink = '#c5221f'; }
+    }
+  }
+  var el = document.getElementById('hFase');
+  el.textContent = f; el.style.background = warna; el.style.color = ink;
+}
+
+/* ================== Render utama ================== */
+function renderMeta(){
+  var m = state.meta;
+  document.getElementById('hTajuk').textContent = m.tajuk || 'Papan Status Kursus';
+  document.getElementById('hKod').textContent = 'Kod: ' + (m.kod || '—');
+  document.getElementById('hBila').textContent = (m.tarikh || '—') + ' ' + (m.mula || '') + '–' + (m.tamat || '');
+  document.getElementById('hTempat').textContent = m.tempat || '—';
+  document.title = 'Papan Status — ' + (m.tajuk || 'Kursus');
+  ['Kod','Tajuk','Tarikh','Mula','Tamat','Kuota','Tempat'].forEach(function(k){
+    var el = document.getElementById('m' + k);
+    var key = k.toLowerCase();
+    if (el && el.value !== String(m[key] == null ? '' : m[key])) el.value = m[key] == null ? '' : m[key];
+  });
+}
+function renderLog(){
+  var el = document.getElementById('log');
+  el.textContent = '';
+  if (!state.log.length){
+    var p0 = document.createElement('div'); p0.textContent = 'Belum ada aktivitas.'; el.appendChild(p0); return;
+  }
+  state.log.slice(0, 24).forEach(function(e){
+    var d = document.createElement('div');
+    var t = document.createElement('time'); t.textContent = capMasa(e.t);
+    var b = document.createElement('b'); b.textContent = e.p;
+    d.appendChild(t); d.appendChild(b);
+    if (e.b){ d.appendChild(document.createTextNode(' — ' + e.b)); }
+    el.appendChild(d);
+  });
+}
+function renderAuto(){
+  var el = document.getElementById('auto');
+  el.textContent = '';
+  var belumDaftar = bilang(TAPIS.belumDaftar), belumMB = bilang(TAPIS.belumMB), belumSijil = bilang(TAPIS.belumSijil);
+  var item = [
+    {ok: state.peserta.length > 0, t: 'Rekod pendaftaran dimuat', b: state.peserta.length + ' peserta'},
+    {ok: !!state.mbManual, t: 'Emel maklum balas dihantar', b: state.mbManual ? 'direkod ' + capMasa(state.meta.mbDihantar) : belumMB + ' peserta hadir belum menghantar'},
+    {ok: belumSijil === 0 && bilang(TAPIS.hadir) > 0, t: 'Sijil lengkap', b: bilang(TAPIS.sijil) + '/' + bilang(TAPIS.hadir) + ' peserta hadir'},
+    {ok: bilang(TAPIS.tahan) === 0, t: 'Tiada rekod ditahan', b: bilang(TAPIS.tahan) + ' ditahan'}
+  ];
+  item.forEach(function(x){
+    var d = document.createElement('div');
+    var sp = document.createElement('span');
+    sp.className = 'st ' + (x.ok ? 'y' : 'w');
+    sp.textContent = x.ok ? '✓' : '•';
+    sp.style.marginRight = '7px';
+    d.appendChild(sp);
+    d.appendChild(document.createTextNode(x.t));
+    var b = document.createElement('span'); b.style.color = '#8b96a5'; b.textContent = '  ' + x.b;
+    d.appendChild(b);
+    el.appendChild(d);
+  });
+  if (belumDaftar > 0){
+    var d2 = document.createElement('div');
+    d2.innerHTML = '<span class="st w" style="margin-right:7px">!</span>' + belumDaftar + ' calon belum mendaftar — pertimbangkan pengingat H-1 (Skrip A).';
+    el.appendChild(d2);
+  }
+}
+function render(){
+  renderMeta(); renderFunnel(); renderJadual(); renderLog(); renderAuto(); renderJam();
+}
+
+/* ================== Kabel ================== */
+[['mKod','kod'],['mTajuk','tajuk'],['mTarikh','tarikh'],['mMula','mula'],['mTamat','tamat'],
+ ['mKuota','kuota'],['mTempat','tempat']].forEach(function(p){
+  var el = document.getElementById(p[0]);
+  el.addEventListener('input', function(){ state.meta[p[1]] = el.value; simpan(); renderMeta(); renderJam(); renderFunnel(); });
+});
+document.getElementById('cari').addEventListener('input', function(e){ carian = e.target.value; renderJadual(); });
+document.getElementById('cari').addEventListener('keydown', function(e){ if (e.key === 'Escape'){ e.target.value=''; carian=''; renderJadual(); } });
+document.getElementById('btnSemua').addEventListener('click', function(){ penapis = 'semua'; render(); });
+document.getElementById('btnCsv').addEventListener('click', eksportCsv);
+document.getElementById('btnCetak').addEventListener('click', cetak);
+document.getElementById('btnMB').addEventListener('click', rekodMB);
+document.getElementById('btnSijil').addEventListener('click', janaSijilLayak);
+document.getElementById('btnContoh').addEventListener('click', function(){
+  state.peserta = contoh(); state.log = []; state.mbManual = false;
+  catat('CONTOH', 'Data contoh 24 peserta dimuat (bukan data sebenar)');
+  simpan(); render(); toast('Data contoh dimuat — gantikan dengan import Sheets anda.');
+});
+document.getElementById('btnReset').addEventListener('click', function(){
+  if (!window.confirm('Set semula papan? Semua rekod kehadiran/tempatan dalam pelayar ini akan dipadam.')) return;
+  state = { meta: Object.assign({}, DEFAULT_META), peserta: [], log: [] };
+  penapis = 'semua'; carian = ''; document.getElementById('cari').value = '';
+  try { localStorage.removeItem(LS); } catch(e){}
+  render(); toast('Papan diset semula.');
+});
+
+var dlgImport = document.getElementById('dlgImport'), dlgTambah = document.getElementById('dlgTambah');
+document.getElementById('btnImport').addEventListener('click', function(){ dlgImport.showModal(); });
+document.getElementById('btnImportTutup').addEventListener('click', function(){ dlgImport.close(); });
+document.getElementById('btnImportJalankan').addEventListener('click', function(){
+  var ta = document.getElementById('importText');
+  importTekes(ta.value);
+  if (state.peserta.length){ ta.value = ''; dlgImport.close(); }
+});
+document.getElementById('btnTambah').addEventListener('click', function(){
+  document.getElementById('tMsg').textContent = ''; dlgTambah.showModal();
+  document.getElementById('tNama').focus();
+});
+document.getElementById('btnTambahTutup').addEventListener('click', function(){ dlgTambah.close(); });
+document.getElementById('btnTambahJalankan').addEventListener('click', function(){
+  var nama = document.getElementById('tNama').value.trim();
+  var ic = normalIC(document.getElementById('tIc').value);
+  var msg = document.getElementById('tMsg');
+  if (!nama){ msg.textContent = 'Nama diperlukan.'; return; }
+  if (ic && ic.length !== 12){ msg.textContent = 'No. IC mesti 12 digit (biar kosong jika tidak pasti).'; return; }
+  if (ic && pesertaIC(ic)){ msg.textContent = 'No. IC ini sudah ada dalam senarai.'; return; }
+  var p = { nama:nama, ic:ic, jabatan:document.getElementById('tJab').value.trim(),
+            emel:document.getElementById('tEmel').value.trim(), hebahan:'WALK-IN',
+            daftar:Date.now(), hadir:Date.now(), mb:0, sijil:0, siri:'', tahan:false };
+  state.peserta.push(p);
+  catat('WALK_IN', nama + ' ditambah & ditanda hadir');
+  simpan(); render(); dlgTambah.close();
+  ['tNama','tIc','tJab','tEmel'].forEach(function(id){ document.getElementById(id).value = ''; });
+  toast(nama + ' ditambah dan ditanda hadir.');
+});
+
+document.addEventListener('keydown', function(e){
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA'){
+    e.preventDefault(); document.getElementById('cari').focus();
+  }
+});
+
+if (!state.peserta.length && !state.log.length && !localStorage.getItem(LS)){
+  state.meta = Object.assign({}, DEFAULT_META);
+}
+render();
+simpan();
+setInterval(renderJam, 1000);
+</script>
+</body>
+</html>

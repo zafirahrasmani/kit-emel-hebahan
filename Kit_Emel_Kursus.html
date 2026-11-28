@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kit Emel Kursus — Jana & Salin</title>
+<style>
+  :root{
+    --bg:#f5f7fa; --card:#fff; --ink:#1f2937; --muted:#5f6b7a; --line:#e3e8ef;
+    --navy:#113057; --accent:#1a73e8; --ok:#0f9d58; --warn:#b06000; --code:#f4f5f7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  header{background:var(--navy);color:#fff;padding:18px 22px}
+  header h1{margin:0;font-size:19px;font-weight:600;letter-spacing:.2px}
+  header p{margin:4px 0 0;color:#c7d5e8;font-size:13px}
+  .wrap{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;padding:16px;align-items:start}
+  @media (max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .card h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+  label{display:block;font-size:12px;color:var(--muted);margin:9px 0 3px}
+  input,textarea,select{width:100%;font:inherit;font-size:14px;padding:7px 9px;border:1px solid var(--line);
+    border-radius:7px;background:#fff;color:var(--ink)}
+  input:focus,textarea:focus,select:focus{outline:2px solid #cfe0fb;border-color:var(--accent)}
+  textarea{min-height:52px;resize:vertical}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  button{font:inherit;font-size:13px;padding:7px 12px;border-radius:7px;border:1px solid var(--line);
+    background:#fff;color:var(--ink);cursor:pointer}
+  button:hover{background:#f0f4fa}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{background:#155ec0}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+  .tab{padding:6px 11px;border-radius:999px;font-size:13px}
+  .tab[aria-selected="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}
+  .subj{flex:1;min-width:260px;font-size:14px;background:var(--code);border:1px dashed #c4ccd8;
+    border-radius:7px;padding:7px 9px}
+  .subj b{color:var(--navy)}
+  .preview{border:1px solid var(--line);border-radius:8px;background:#eceff3;padding:14px;max-height:520px;overflow:auto}
+  .frame{background:#fff;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(16,24,40,.10)}
+  pre.raw{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:12px;
+    font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;
+    word-break:break-word;max-height:520px;overflow:auto;margin:0}
+  .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .note b{color:var(--ink)}
+  .chk{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0;line-height:1.45}
+  .chk input{width:15px;height:15px;margin-top:2px;flex:none}
+  .qr{display:inline-block;width:96px;height:96px;border:1px dashed #9aa6b6;border-radius:6px;
+    color:#7b8794;font-size:10px;line-height:1.2;text-align:center;padding-top:34px}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+    background:var(--navy);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;
+    opacity:0;pointer-events:none;transition:.18s}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .tag{font-size:11px;background:#e8f0fe;color:#174ea6;border-radius:999px;padding:2px 9px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Kit Emel Kursus — isian sekali, semua varian Jana</h1>
+  <p>Isi maklumat kursus di kiri (auto-simpan dalam pelayar anda), kemudian salin varian yang diperlukan. Tiada pautan luar, tiada data dihantar ke mana-mana.</p>
+</header>
+
+<div class="wrap">
+  <!-- ============ PANEL ISIAN ============ -->
+  <section class="card">
+    <h2>1 · Maklumat kursus</h2>
+    <div id="medan"></div>
+    <div class="btns">
+      <button class="primary" id="btnContoh">Muat contoh</button>
+      <button id="btnKosong">Kosongkan</button>
+    </div>
+    <hr style="margin:16px 0;border:none;border-top:1px solid var(--line)">
+    <h2>2 · Semakan sebelum hantar</h2>
+    <div id="checklist"></div>
+    <p class="note"><b>Tampal ke Gmail:</b> buka tab varian → dalam kotak pratinjau, pilih semua (Cmd/Ctrl+A dalam kotak itu tidak boleh; gunakan tetikus dari baris subjek hingga kaki emel) → Salin → tampal di Gmail. Untuk hantaran beramai-ramai dengan nama peribadi, gunakan <b>Skrip A</b> dalam dokumen senario kes — ia memakai HTML yang sama.</p>
+  </section>
+
+  <!-- ============ PANEL KELUARAN ============ -->
+  <section>
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="card">
+      <div class="meta">
+        <div class="subj" id="subjek"></div>
+        <span class="tag" id="tagPanjang"></span>
+        <button data-salin="teks">Salin teks</button>
+        <button data-salin="html">Salin HTML</button>
+        <button data-salin="subjek">Salin subjek</button>
+      </div>
+      <div class="preview"><div class="frame" id="out"></div></div>
+      <div id="rawWrap" hidden><pre class="raw" id="raw"></pre></div>
+      <p class="note" id="petua"></p>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+
+/* ---------- Medan ---------- */
+var MEDAN = [
+  {k:'kod',        l:'Kod kursus',                 ph:'K01'},
+  {k:'tajuk',      l:'Tajuk kursus',               ph:'Kursus Penyediaan Laporan Kewangan 2027'},
+  {k:'tarikhMasa', l:'Tarikh & masa (penuh)',      ph:'20 Disember 2026, 8:30 pagi – 5:00 petang'},
+  {k:'tarikhPendek',l:'Tarikh ringkas',            ph:'20 Dis 2026'},
+  {k:'tempoh',     l:'Tempoh (jam)',               ph:'6'},
+  {k:'tempat',     l:'Tempat',                     ph:'Bilik Latihan 3, Tingkat 5'},
+  {k:'kuota',      l:'Kuota',                      ph:'60'},
+  {k:'tutup',      l:'Tarikh tutup pendaftaran',   ph:'12 Disember 2026'},
+  {k:'pautan',     l:'Pautan borang pendaftaran',  ph:'https://forms.gle/xxxxxxxx'},
+  {k:'pautanMB',   l:'Pautan borang maklum balas', ph:'https://forms.gle/yyyyyyyy'},
+  {k:'pembentang', l:'Pembentang / jurulatih',     ph:'Pn. Siti Aminah, Ketua Perakaunan'},
+  {k:'kelayakan',  l:'Syarat / nota kelayakan',    ph:'Terbuka kepada gred 27 ke atas yang bertanggungjawab menyediakan penyata kewangan.'},
+  {k:'f1',         l:'Faedah penyertaan 1',        ph:'Memahami perubahan piawaian pelaporan 2027'},
+  {k:'f2',         l:'Faedah penyertaan 2',        ph:'Latihan praktis menggunakan templat rasmi'},
+  {k:'f3',         l:'Faedah penyertaan 3',        ph:'Rujukan terus untuk isu penyelarasan penyata'},
+  {k:'penganjur',  l:'Unit penganjur',             ph:'Unit Latihan'},
+  {k:'emelBalas',  l:'Emel balas (reply-to)',      ph:'latihan@agensi.gov.my'},
+  {k:'pautanSijil',l:'Pautan pengesahan sijil',    ph:'https://agensi.gov.my/sahijil'},
+  {k:'penandatangan',l:'Penandatangan sijil',      ph:'Pengarah Jabatan / Unit'},
+  {k:'tahun',      l:'Tahun pada sijil',           ph:'2026'}
+];
+
+var CONTOH = {
+  kod:'K01', tajuk:'Kursus Penyediaan Laporan Kewangan 2027',
+  tarikhMasa:'20 Disember 2026, 8:30 pagi – 5:00 petang', tarikhPendek:'20 Dis 2026',
+  tempoh:'6', tempat:'Bilik Latihan 3, Tingkat 5', kuota:'60', tutup:'12 Disember 2026',
+  pautan:'https://forms.gle/xxxxxxxx', pautanMB:'https://forms.gle/yyyyyyyy',
+  pembentang:'Pn. Siti Aminah, Ketua Perakaunan',
+  kelayakan:'Terbuka kepada gred 27 ke atas yang bertanggungjawab menyediakan penyata kewangan.',
+  f1:'Memahami perubahan piawaian pelaporan 2027',
+  f2:'Latihan praktis menggunakan templat rasmi',
+  f3:'Rujukan terus untuk isu penyelarasan penyata',
+  penganjur:'Unit Latihan', emelBalas:'latihan@agensi.gov.my',
+  pautanSijil:'https://agensi.gov.my/sahijil', penandatangan:'Pengarah Jabatan / Unit', tahun:'2026'
+};
+
+var SEMAKAN = [
+  'Tajuk, tarikh, masa & tempat disalin daripada rekod rasmi (bukan dijangka oleh AI).',
+  'Pautan borang diuji dalam mod inkognito & boleh diisi oleh luar domain anda.',
+  'Kuota & tarikh tutup sepadan dengan rekod tab <b>Kursus</b>.',
+  'Syarat kelayakan dinyatakan (elak permohonan tidak layak memenuhkan kuota).',
+  'Emel ujian dihantar kepada diri sendiri — semak rupa di telefon & mod gelap.',
+  'Lajur <b>Status Hebahan</b> dikosongkan sebelum hantar supaya boleh sambung jika terputus.',
+  'Had penghantaran harian semak dengan IT (Workspace ± 1,500; akaun individu ± 100).',
+  'Notis pendedahan data ada dalam borang (no. IC dikumpul untuk sijil sahaja).'
+];
+
+var LS_MEDAN='kitEmel.medan.v1', LS_CHK='kitEmel.chk.v1';
+var data = muat(LS_MEDAN, CONTOH);
+var chk  = muat(LS_CHK, {});
+
+function muat(k, def){ try{ var v=JSON.parse(localStorage.getItem(k)); return (v && typeof v==='object')?v:def; }catch(e){ return def; } }
+function simpan(){ try{ localStorage.setItem(LS_MEDAN, JSON.stringify(data)); localStorage.setItem(LS_CHK, JSON.stringify(chk)); }catch(e){} }
+
+/* ---------- Bina UI ---------- */
+var elMedan = document.getElementById('medan');
+MEDAN.forEach(function(m){
+  var lab = document.createElement('label'); lab.textContent = m.l; lab.htmlFor = 'f_' + m.k;
+  var el = document.createElement(m.k==='kelayakan'||m.k==='f1'||m.k==='f2'||m.k==='f3' ? 'textarea':'input');
+  el.id = 'f_' + m.k; el.placeholder = m.ph; el.value = data[m.k] || '';
+  el.addEventListener('input', function(){ data[m.k] = el.value; simpan(); render(); });
+  elMedan.appendChild(lab); elMedan.appendChild(el);
+});
+
+var elChk = document.getElementById('checklist');
+SEMAKAN.forEach(function(t, i){
+  var w = document.createElement('label'); w.className = 'chk';
+  var c = document.createElement('input'); c.type='checkbox'; c.checked = !!chk[i];
+  c.addEventListener('change', function(){ chk[i]=c.checked; simpan(); });
+  var s = document.createElement('span'); s.innerHTML = t;
+  w.appendChild(c); w.appendChild(s); elChk.appendChild(w);
+});
+
+/* ---------- Varian emel ---------- */
+function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function v(k){ return String(data[k]||('[' + k.toUpperCase() + ']')); }
+
+function barisKotak(k, val){
+  return '<tr><td style="padding:5px 14px 5px 0;color:#5f6b7a;font-size:13px;white-space:nowrap;vertical-align:top">' + esc(k) +
+         '</td><td style="padding:5px 0;font-size:13px;color:#113057;font-weight:bold">' + val + '</td></tr>';
+}
+function shell(inner, mod){
+  var qr = mod === 'raw'
+    ? '<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=6&data=' + encodeURIComponent('{{' + 'PAUTAN_BORANG' + '}}') + '" width="96" height="96" alt="Kod QR pendaftaran" style="display:block;border:1px solid #e3e8ef">'
+    : '<span class="qr">QR<br>(' + (data.pautan ? 'ke borang' : 'isi pautan') + ')</span>';
+  var badan =
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f7fa;padding:14px 0">' +
+      '<tr><td align="center">' +
+        '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;background:#ffffff;border:1px solid #e3e8ef;border-radius:8px;font-family:Arial,Helvetica,sans-serif">' +
+          '<tr><td style="background:#113057;padding:14px 22px;color:#ffffff;font-size:12px;letter-spacing:.5px">' + esc(v('penganjur')) + ' &nbsp;•&nbsp; PENGUMUMAN LATIHAN</td></tr>' +
+          '<tr><td style="padding:22px 24px 6px">' + inner + '</td></tr>' +
+          '<tr><td style="padding:0 24px 20px">' +
+            '<table role="presentation" cellpadding="0" cellspacing="0"><tr>' +
+              '<td style="padding-right:14px;vertical-align:top">' + qr + '</td>' +
+              '<td style="font-size:12px;color:#5f6b7a;line-height:1.5">Atau imbas kod QR ini pada poster / skrin jabatan.<br>' +
+              'Soalan? Balas e-mel ini ke ' + esc(v('emelBalas')) + '.<br>' +
+              'Tidak ingin menerima hebahan latihan? Balas dengan perkataan <b>NYAH</b>.</td>' +
+            '</tr></table></td></tr>' +
+        '</table>' +
+      '</td></tr>' +
+    '</table>';
+  return badan;
+}
+function butang(teks, pautan){
+  return '<p style="margin:16px 0 6px"><a href="' + esc(pautan) + '" style="background:#1a73e8;color:#ffffff;' +
+    'padding:11px 20px;text-decoration:none;border-radius:6px;font-size:14px;font-weight:bold;display:inline-block">' +
+    esc(teks) + '</a></p>';
+}
+function kotakInfo(rows){
+  return '<table role="presentation" cellpadding="0" cellspacing="0" style="background:#f4f8ff;border:1px solid #d7e5fb;border-radius:6px;' +
+    'padding:10px 14px;margin:14px 0;width:100%">' + rows + '</table>';
+}
+
+var VARIAN = [
+  {
+    id:'hebahan', nama:'1 · Hebahan (BM rasmi)',
+    subjek:function(){ return 'Jemputan Kursus: ' + v('tajuk') + ' — daftar sebelum ' + v('tutup'); },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      var jab  = mod==='raw' ? '{{JABATAN}}' : 'Jabatan Kewangan';
+      var paut = mod==='raw' ? '{{PAUTAN_BORANG}}' : (data.pautan || '#');
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b> (' + esc(jab) + '),</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">' + esc(v('penganjur')) + ' dengan sukacitanya menganjurkan <b>' + esc(v('tajuk')) + '</b>.</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0">Objektif: melengkapkan peserta dengan kemahiran praktikal yang diperlukan segera selepas sesi ini.</p>' +
+        kotakInfo(
+          barisKotak('Tarikh &amp; masa', esc(v('tarikhMasa'))) +
+          barisKotak('Tempat', esc(v('tempat'))) +
+          barisKotak('Pembentang', esc(v('pembentang'))) +
+          barisKotak('Kuota', esc(v('kuota')) + ' orang (siapa dahulu, didahului)') +
+          barisKotak('Tarikh tutup', esc(v('tutup')))
+        ) +
+        '<p style="font-size:14px;color:#1f2937;margin:12px 0 4px"><b>Faedah penyertaan</b></p>' +
+        '<ul style="font-size:14px;color:#1f2937;margin:0 0 10px;padding-left:20px">' +
+          '<li style="margin-bottom:4px">' + esc(v('f1')) + '</li>' +
+          '<li style="margin-bottom:4px">' + esc(v('f2')) + '</li>' +
+          '<li>' + esc(v('f3')) + '</li></ul>' +
+        '<p style="font-size:13px;color:#5f6b7a;margin:10px 0 0"><b>Kelayakan:</b> ' + esc(v('kelayakan')) + '</p>' +
+        butang('Daftar Sekarang — kurang 1 minit', paut), mod);
+    },
+    teks:function(){
+      return '[YBrs./Tuan/Puan {{NAMA}} ({{JABATAN}})]\n\n' + v('penganjur') + ' menganjurkan ' + v('tajuk') + '.\n\n' +
+        'Tarikh & masa : ' + v('tarikhMasa') + '\nTempat          : ' + v('tempat') +
+        '\nPembentang    : ' + v('pembentang') + '\nKuota           : ' + v('kuota') + ' orang\nTarikh tutup    : ' + v('tutup') + '\n\n' +
+        'Faedah penyertaan:\n- ' + v('f1') + '\n- ' + v('f2') + '\n- ' + v('f3') + '\n\nKelayakan: ' + v('kelayakan') +
+        '\n\nDaftar: ' + v('pautan') + '\n\nSoalan? Balas ke ' + v('emelBalas') + '. Tidak mahu terima hebahan? Balas "NYAH".';
+    },
+    petua:'Medan <b>{{NAMA}}</b>, <b>{{JABATAN}}</b> dan <b>{{PAUTAN_BORANG}}</b> dalam versi HTML mentah akan diisi automatik oleh Skrip A apabila hantaran dibuat secara berkumpulan.'
+  },
+  {
+    id:'pendek', nama:'2 · Versi pendek (WhatsApp / Slack jabatan)',
+    subjek:function(){ return '📌 ' + v('tarikhPendek') + ' — ' + v('tajuk'); },
+    html:function(mod){
+      return shell('<p style="font-size:14px;color:#1f2937;margin:0;white-space:pre-wrap">' + esc(this.teks(mod)) + '</p>', mod);
+    },
+    teks:function(mod){
+      var paut = mod==='raw' ? '{{PAUTAN_BORANG}}' : v('pautan');
+      return '📌 ' + v('tajuk') + '\n🗓 ' + v('tarikhMasa') + '\n📍 ' + v('tempat') +
+        '\n👥 Kuota ' + v('kuota') + ' · tutup ' + v('tutup') + '\n✅ ' + v('f1') +
+        '\n\nDaftar (1 min): ' + paut;
+    },
+    petua:'Panjang sasaran ≤ 350 aksara supaya tidak terpotong dalam pratonton WhatsApp. Hantar satu kali sahaja setiap saluran untuk elak peserta mengabaikan mesej penganjur.'
+  },
+  {
+    id:'pengingat', nama:'3 · Pengingat H-5 / H-1',
+    subjek:function(){ return 'Peringatan: pendaftaran ' + v('tajuk') + ' tutup ' + v('tutup'); },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      var paut = mod==='raw' ? '{{PAUTAN_BORANG}}' : (data.pautan || '#');
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b>,</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">Pendaftaran <b>' + esc(v('tajuk')) + '</b> akan ditutup pada <b>' + esc(v('tutup')) +
+        '</b>. Baki tempat terhad kepada <b>' + esc(v('kuota')) + '</b> peserta yang mengesahkan kehadiran.</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0">Sesi berlangsung ' + esc(v('tarikhMasa')) + ' di ' + esc(v('tempat')) + '.</p>' +
+        butang('Mendaftar Sekarang', paut) +
+        '<p style="font-size:13px;color:#5f6b7a;margin:10px 0 0">Jika anda berminat tetapi tidak layak pada sesi ini, balas e-mel ini untuk bantuan — kami akan maklumkan sesi akan datang.</p>', mod);
+    },
+    teks:function(){
+      return '[{{NAMA}}]\n\nPendaftaran ' + v('tajuk') + ' tutup ' + v('tutup') + '. Baki tempat terhad kepada ' + v('kuota') +
+        ' peserta.\nSesi: ' + v('tarikhMasa') + ' di ' + v('tempat') + '.\n\nMendaftar: ' + v('pautan') +
+        '\n\nJika berminat tetapi tidak layak pada sesi ini, balas e-mel ini untuk bantuan.';
+    },
+    petua:'Skrip A menghantar pengingat ini hanya kepada yang <b>belum mendaftar</b>, maksimum 2 kali setiap orang, dengan selang sekurang-kurangnya 48 jam.'
+  },
+  {
+    id:'sah', nama:'4 · Pengesahan pendaftaran',
+    subjek:function(){ return 'Pendaftaran diterima — ' + v('tajuk') + ' (' + v('tarikhPendek') + ')'; },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b>,</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">Pendaftaran anda untuk <b>' + esc(v('tajuk')) + '</b> telah diterima. Sila simpan e-mel ini sebagai rujukan.</p>' +
+        kotakInfo(
+          barisKotak('Tarikh &amp; masa', esc(v('tarikhMasa'))) +
+          barisKotak('Tempat', esc(v('tempat'))) +
+          barisKotak('No. rujukan', esc(v('kod')) + '-{{NO_DAFTAR}}')
+        ) +
+        '<p style="font-size:13.5px;color:#1f2937;margin:10px 0 0"><b>Apa perlu dibawa:</b> kad pengenalan untuk daftar hadir, laptop (jika ada latihan praktikal), dan pen.</p>' +
+        '<p style="font-size:13.5px;color:#1f2937;margin:8px 0 0">Pada hari kursus, sila imbas <b>kod QR daftar hadir</b> di meja pendaftaran. Daftar hadir bercap masa ini akan digunakan untuk mengeluarkan sijil anda.</p>' +
+        '<p style="font-size:13.5px;color:#5f6b7a;margin:10px 0 0">Tidak dapat hadir? Balas e-mel ini secepat mungkin supaya tempat dapat diberikan kepada senarai menunggu.</p>', mod);
+    },
+    teks:function(){
+      return '[{{NAMA}}]\n\nPendaftaran anda untuk ' + v('tajuk') + ' diterima.\n' + v('tarikhMasa') + ' · ' + v('tempat') +
+        '\nNo. rujukan: ' + v('kod') + '-{{NO_DAFTAR}}\n\nBawa: MyKad untuk daftar hadir, laptop (jika perlu).\nImbas kod QR daftar hadir pada hari kursus — rekod bercap masa digunakan untuk sijil.\n\nTidak dapat hadir? Balas e-mel ini secepat mungkin.';
+    },
+    petua:'E-mel ini dijana serta-merta apabila borang dihantar. Ia menutup gelung "saya dah hantar borang tapi tak dapat apa-apa" — punca utama pertanyaan telefon kepada penganjur.'
+  },
+  {
+    id:'mb', nama:'5 · Maklum balas (tamat + 15 minit)',
+    subjek:function(){ return 'Maklum balas anda untuk ' + v('tajuk') + ' — 2 minit sahaja'; },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      var paut = mod==='raw' ? '{{PAUTAN_MAKLUM_BALAS}}' : (data.pautanMB || '#');
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b>,</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">Terima kasih atas penyertaan anda dalam <b>' + esc(v('tajuk')) + '</b> hari ini.</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0">Maklum balas anda menentukan bagaimana sesi akan datang disusun. Borang 9 soalan ini mengambil masa <b>± 2 minit</b>.</p>' +
+        butang('Isi Borang Maklum Balas', paut) +
+        '<p style="font-size:13.5px;color:#113057;margin:10px 0 0;background:#e6f4ea;border-left:3px solid #0f9d58;padding:9px 12px">Sebaik borang dihantar, <b>sijil penyertaan PDF anda akan dihantar secara automatik</b> ke emel ini — tanpa perlu menunggu.</p>' +
+        '<p style="font-size:13px;color:#5f6b7a;margin:10px 0 0">No. IC dalam borang digunakan untuk mencocokkan rekod kehadiran dan sijil sahaja.</p>', mod);
+    },
+    teks:function(){
+      return '[{{NAMA}}]\n\nTerima kasih atas penyertaan dalam ' + v('tajuk') + ' hari ini.\nMaklum balas anda menentukan susunan sesi akan datang. 9 soalan, ± 2 minit.\n\n' + v('pautanMB') +
+        '\n\nSebaik borang dihantar, sijil PDF anda dihantar secara automatik ke emel ini.\nNo. IC digunakan untuk padanan rekod kehadiran & sijil sahaja.';
+    },
+    petua:'Dihantar hanya kepada peserta yang ditanda <b>hadir</b>. Pengingat susulan pada +24 jam dan +72 jam dihantar kepada yang belum menjawab sahaja.'
+  },
+  {
+    id:'sijil', nama:'6 · Penghantaran sijil (automatik)',
+    subjek:function(){ return 'Sijil Penyertaan — ' + v('tajuk') + ' (' + v('tarikhPendek') + ')'; },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b>,</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">Sijil penyertaan rasmi bagi <b>' + esc(v('tajuk')) + '</b> yang diadakan pada ' + esc(v('tarikhMasa')) + ' dilampirkan bersama e-mel ini.</p>' +
+        kotakInfo(
+          barisKotak('No. rujukan sijil', esc(v('kod')) + '/{{TAHUN}}/{{NO_SIRI}}') +
+          barisKotak('Tempoh latihan', esc(v('tempoh')) + ' jam') +
+          barisKotak('Disahkan oleh', esc(v('penandatangan')))
+        ) +
+        '<p style="font-size:13.5px;color:#1f2937;margin:10px 0 0"><b>Sila semak</b> ejaan nama dan no. IC anda. Maklumkan dalam masa <b>3 hari bekerja</b> jika terdapat sebarang kesilapan — pembetulan selepas itu perlu melalui prosedur penggantian sijil.</p>' +
+        '<p style="font-size:13.5px;color:#5f6b7a;margin:8px 0 0">Keaslian sijil boleh disemak melalui ' + esc(v('pautanSijil')) + '</p>', mod);
+    },
+    teks:function(){
+      return '[{{NAMA}}]\n\nSijil penyertaan ' + v('tajuk') + ' (' + v('tarikhMasa') + ') dilampirkan.\n' +
+        'No. rujukan sijil: ' + v('kod') + '/{{TAHUN}}/{{NO_SIRI}}\nTempoh: ' + v('tempoh') + ' jam · Disahkan oleh: ' + v('penandatangan') +
+        '\n\nSila semak ejaan nama & no. IC; maklumkan dalam 3 hari bekerja jika silap.\nSemakan keaslian: ' + v('pautanSijil');
+    },
+    petua:'Skrip B menjana PDF, menamakannya <b>SIJIL_&lt;NoSiri&gt;_&lt;Nama&gt;.pdf</b>, menghantarnya, dan menulis rekod ke tab <b>Sijil</b> serta <b>Log</b> — dalam ± 5 saat selepas borang maklum balas dihantar.'
+  },
+  {
+    id:'waitlist', nama:'7 · Waitlist dinaik',
+    subjek:function(){ return 'Tempat tersedia untuk ' + v('tajuk') + ' — sahkan dalam 24 jam'; },
+    html:function(mod){
+      var nama = mod==='raw' ? '{{NAMA}}' : 'Ahmad bin Ismail';
+      var paut = mod==='raw' ? '{{PAUTAN_SAHKAN}}' : (data.pautan || '#');
+      return shell(
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 10px">YBrs. / Tuan / Puan <b>' + esc(nama) + '</b>,</p>' +
+        '<p style="font-size:14px;color:#1f2937;margin:0 0 4px">Satu tempat telah tersedia bagi <b>' + esc(v('tajuk')) + '</b> dan nama anda berada di hadapan senarai menunggu.</p>' +
+        butang('Sahkan Penyertaan', paut) +
+        '<p style="font-size:13.5px;color:#5f6b7a;margin:10px 0 0">Sahkan dalam masa <b>24 jam</b>. Jika tidak, tempat akan diberikan kepada peserta seterusnya dalam senarai menunggu.</p>', mod);
+    },
+    teks:function(){
+      return '[{{NAMA}}]\n\nTempat tersedia untuk ' + v('tajuk') + '. Anda berada di hadapan senarai menunggu.\nSahkan dalam 24 jam: ' + v('pautan') + '\nJika tidak disahkan, tempat diberikan kepada peserta seterusnya.';
+    },
+    petua:'Butang sahkan membuka borang pra-isi (nama & no. IC daripada rekod pendaftaran) supaya peserta hanya perlu menekan satu butang.'
+  }
+];
+
+/* ---------- Tab & render ---------- */
+var elTabs = document.getElementById('tabs');
+var pilih = 'hebahan';
+VARIAN.forEach(function(vr){
+  var b = document.createElement('button');
+  b.className = 'tab'; b.type = 'button'; b.textContent = vr.nama;
+  b.setAttribute('role','tab'); b.setAttribute('aria-selected', String(vr.id === pilih));
+  b.addEventListener('click', function(){ pilih = vr.id; render(); });
+  b.dataset.id = vr.id;
+  elTabs.appendChild(b);
+});
+
+var elOut = document.getElementById('out'), elSubj = document.getElementById('subjek'),
+    elRaw = document.getElementById('raw'), elRawWrap = document.getElementById('rawWrap'),
+    elPetua = document.getElementById('petua'), elTag = document.getElementById('tagPanjang');
+
+function current(){ return VARIAN.filter(function(x){ return x.id === pilih; })[0]; }
+
+function render(){
+  VARIAN.forEach(function(vr){
+    var b = elTabs.querySelector('[data-id="' + vr.id + '"]');
+    if (b) b.setAttribute('aria-selected', String(vr.id === pilih));
+  });
+  var vr = current();
+  var subjek = vr.subjek();
+  var html = vr.html('preview');
+  elOut.innerHTML = html;
+  elSubj.innerHTML = '<b>Subjek:</b> ' + esc(subjek);
+  var teks = vr.teks('preview');
+  elTag.textContent = teks.length + ' aksara';
+  elPetua.innerHTML = vr.petua;
+  elRaw.textContent =
+    '=== SUBJEK ===\n' + subjek + '\n\n=== TEKS RATA ===\n' + vr.teks('raw') +
+    '\n\n=== HTML (untuk Apps Script / Skrip A) ===\n' + vr.html('raw');
+  MEDAN.forEach(function(m){
+    var el = document.getElementById('f_' + m.k);
+    if (el && el.value !== (data[m.k] || '')) el.value = data[m.k] || '';
+  });
+}
+
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 1900);
+}
+function salin(teks, label){
+  function ok(){ toast(label + ' disalin'); }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(teks).then(ok, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    var ta = document.createElement('textarea');
+    ta.value = teks; ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch(e){ toast('Salin manual: pilih teks & Cmd/Ctrl+C'); }
+    document.body.removeChild(ta);
+  }
+}
+document.querySelectorAll('[data-salin]').forEach(function(b){
+  b.addEventListener('click', function(){
+    var vr = current(), jenis = b.dataset.salin;
+    if (jenis === 'teks') salin(vr.teks('raw'), 'Teks');
+    else if (jenis === 'html') salin(vr.html('raw'), 'HTML');
+    else salin(vr.subjek(), 'Subjek');
+  });
+});
+
+document.getElementById('btnContoh').addEventListener('click', function(){
+  data = JSON.parse(JSON.stringify(CONTOH)); simpan(); render(); toast('Contoh dimuat');
+});
+document.getElementById('btnKosong').addEventListener('click', function(){
+  data = {}; MEDAN.forEach(function(m){ data[m.k] = ''; }); simpan(); render(); toast('Ruang dikosongkan');
+});
+
+render();
+</script>
+</body>
+</html>
